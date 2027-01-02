@@ -87,9 +87,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          d=$(date -u +%F); tag="archive-$(date -u +%Y-%m)"
+          # the run often ends after midnight UTC: step back 6 hours so the file keeps the date of its trading day
+          d=$(date -u -d '6 hours ago' +%F); tag="archive-${d%-*}"
           tar czf "/tmp/$d.tar.gz" --exclude=site/data/bars site/data
           ls -la "/tmp/$d.tar.gz"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Data archive $(date -u +'%B %Y')" --latest=false \
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Data archive $(date -u -d "$d" +'%B %Y')" --latest=false \
             --notes "Daily snapshots of everything the terminal showed that day (news, alerts, insider and Congress trades, scores, intraday bars, company pages, macro). One .tar.gz per trading day. Price history is not included because it can always be re-downloaded."
           gh release upload "$tag" "/tmp/$d.tar.gz" --clobber
